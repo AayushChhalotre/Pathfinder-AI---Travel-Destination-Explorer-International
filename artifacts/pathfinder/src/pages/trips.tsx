@@ -114,10 +114,10 @@ export default function Trips() {
                         Saved {format(new Date(trip.savedAt), 'MMM d, yyyy')}
                       </div>
 
-                      {trip.destinationId && (
-                        <Link href={`/destinations/${trip.destinationId}`}>
+                      {trip.id && (
+                        <Link href={`/trips/${trip.id}`}>
                           <Button variant="secondary" className="w-full rounded-xl group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                            View Details <ExternalLink className="w-4 h-4 ml-2" />
+                            Plan Trip <ExternalLink className="w-4 h-4 ml-2" />
                           </Button>
                         </Link>
                       )}

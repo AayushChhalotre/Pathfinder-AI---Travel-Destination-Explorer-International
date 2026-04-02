@@ -9,7 +9,6 @@ import type { Destination } from "./destination";
 
 export interface DestinationMatch {
   destination: Destination;
-  /** 0-100 match score */
   matchScore: number;
   matchReasons: string[];
   weatherHighlight?: string;

@@ -17,17 +17,26 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  Activity,
+  CreateActivityBody,
   CreateDestinationBody,
+  CreateItineraryItemBody,
+  CreateSocialPostBody,
   CreateTripBody,
   Destination,
   DestinationMatch,
   ExploreSummary,
   GetSeasonalPicksParams,
   HealthStatus,
+  ItineraryItem,
+  ListDestinationActivitiesParams,
+  ListDestinationPostsParams,
   ListDestinationsParams,
   MatchRequest,
+  SocialPost,
   TrendingDestination,
   Trip,
+  UpdateItineraryItemBody,
   Vibe,
 } from "./api.schemas";
 
@@ -41,7 +50,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -117,7 +125,6 @@ export function useHealthCheck<
 }
 
 /**
- * Returns onboarding scenario cards for the vibe selector
  * @summary List all vibe scenarios
  */
 export const getListVibesUrl = () => {
@@ -453,7 +460,6 @@ export function useGetDestination<
 }
 
 /**
- * Core discovery engine - returns ranked destination matches based on vibe selections
  * @summary Match destinations to user vibes and preferences
  */
 export const getMatchDestinationsUrl = () => {
@@ -537,6 +543,854 @@ export const useMatchDestinations = <
   TContext
 > => {
   return useMutation(getMatchDestinationsMutationOptions(options));
+};
+
+/**
+ * @summary List social media posts for a destination
+ */
+export const getListDestinationPostsUrl = (
+  destinationId: number,
+  params?: ListDestinationPostsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/destinations/${destinationId}/posts?${stringifiedParams}`
+    : `/api/destinations/${destinationId}/posts`;
+};
+
+export const listDestinationPosts = async (
+  destinationId: number,
+  params?: ListDestinationPostsParams,
+  options?: RequestInit,
+): Promise<SocialPost[]> => {
+  return customFetch<SocialPost[]>(
+    getListDestinationPostsUrl(destinationId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDestinationPostsQueryKey = (
+  destinationId: number,
+  params?: ListDestinationPostsParams,
+) => {
+  return [
+    `/api/destinations/${destinationId}/posts`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListDestinationPostsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDestinationPosts>>,
+  TError = ErrorType<unknown>,
+>(
+  destinationId: number,
+  params?: ListDestinationPostsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDestinationPosts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListDestinationPostsQueryKey(destinationId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDestinationPosts>>
+  > = ({ signal }) =>
+    listDestinationPosts(destinationId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!destinationId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDestinationPosts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDestinationPostsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDestinationPosts>>
+>;
+export type ListDestinationPostsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List social media posts for a destination
+ */
+
+export function useListDestinationPosts<
+  TData = Awaited<ReturnType<typeof listDestinationPosts>>,
+  TError = ErrorType<unknown>,
+>(
+  destinationId: number,
+  params?: ListDestinationPostsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDestinationPosts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDestinationPostsQueryOptions(
+    destinationId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Share a social media post for a destination
+ */
+export const getCreateDestinationPostUrl = (destinationId: number) => {
+  return `/api/destinations/${destinationId}/posts`;
+};
+
+export const createDestinationPost = async (
+  destinationId: number,
+  createSocialPostBody: CreateSocialPostBody,
+  options?: RequestInit,
+): Promise<SocialPost> => {
+  return customFetch<SocialPost>(getCreateDestinationPostUrl(destinationId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createSocialPostBody),
+  });
+};
+
+export const getCreateDestinationPostMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDestinationPost>>,
+    TError,
+    { destinationId: number; data: BodyType<CreateSocialPostBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDestinationPost>>,
+  TError,
+  { destinationId: number; data: BodyType<CreateSocialPostBody> },
+  TContext
+> => {
+  const mutationKey = ["createDestinationPost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDestinationPost>>,
+    { destinationId: number; data: BodyType<CreateSocialPostBody> }
+  > = (props) => {
+    const { destinationId, data } = props ?? {};
+
+    return createDestinationPost(destinationId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDestinationPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDestinationPost>>
+>;
+export type CreateDestinationPostMutationBody = BodyType<CreateSocialPostBody>;
+export type CreateDestinationPostMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Share a social media post for a destination
+ */
+export const useCreateDestinationPost = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDestinationPost>>,
+    TError,
+    { destinationId: number; data: BodyType<CreateSocialPostBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDestinationPost>>,
+  TError,
+  { destinationId: number; data: BodyType<CreateSocialPostBody> },
+  TContext
+> => {
+  return useMutation(getCreateDestinationPostMutationOptions(options));
+};
+
+/**
+ * @summary Delete a social post
+ */
+export const getDeletePostUrl = (id: number) => {
+  return `/api/posts/${id}`;
+};
+
+export const deletePost = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeletePostUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePostMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePost>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePost>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deletePost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePost>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deletePost(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePost>>
+>;
+
+export type DeletePostMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a social post
+ */
+export const useDeletePost = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePost>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deletePost>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeletePostMutationOptions(options));
+};
+
+/**
+ * @summary List activities and places for a destination
+ */
+export const getListDestinationActivitiesUrl = (
+  destinationId: number,
+  params?: ListDestinationActivitiesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/destinations/${destinationId}/activities?${stringifiedParams}`
+    : `/api/destinations/${destinationId}/activities`;
+};
+
+export const listDestinationActivities = async (
+  destinationId: number,
+  params?: ListDestinationActivitiesParams,
+  options?: RequestInit,
+): Promise<Activity[]> => {
+  return customFetch<Activity[]>(
+    getListDestinationActivitiesUrl(destinationId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDestinationActivitiesQueryKey = (
+  destinationId: number,
+  params?: ListDestinationActivitiesParams,
+) => {
+  return [
+    `/api/destinations/${destinationId}/activities`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListDestinationActivitiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDestinationActivities>>,
+  TError = ErrorType<unknown>,
+>(
+  destinationId: number,
+  params?: ListDestinationActivitiesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDestinationActivities>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListDestinationActivitiesQueryKey(destinationId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDestinationActivities>>
+  > = ({ signal }) =>
+    listDestinationActivities(destinationId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!destinationId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDestinationActivities>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDestinationActivitiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDestinationActivities>>
+>;
+export type ListDestinationActivitiesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List activities and places for a destination
+ */
+
+export function useListDestinationActivities<
+  TData = Awaited<ReturnType<typeof listDestinationActivities>>,
+  TError = ErrorType<unknown>,
+>(
+  destinationId: number,
+  params?: ListDestinationActivitiesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDestinationActivities>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDestinationActivitiesQueryOptions(
+    destinationId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create an activity for a destination
+ */
+export const getCreateActivityUrl = (destinationId: number) => {
+  return `/api/destinations/${destinationId}/activities`;
+};
+
+export const createActivity = async (
+  destinationId: number,
+  createActivityBody: CreateActivityBody,
+  options?: RequestInit,
+): Promise<Activity> => {
+  return customFetch<Activity>(getCreateActivityUrl(destinationId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createActivityBody),
+  });
+};
+
+export const getCreateActivityMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createActivity>>,
+    TError,
+    { destinationId: number; data: BodyType<CreateActivityBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createActivity>>,
+  TError,
+  { destinationId: number; data: BodyType<CreateActivityBody> },
+  TContext
+> => {
+  const mutationKey = ["createActivity"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createActivity>>,
+    { destinationId: number; data: BodyType<CreateActivityBody> }
+  > = (props) => {
+    const { destinationId, data } = props ?? {};
+
+    return createActivity(destinationId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateActivityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createActivity>>
+>;
+export type CreateActivityMutationBody = BodyType<CreateActivityBody>;
+export type CreateActivityMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create an activity for a destination
+ */
+export const useCreateActivity = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createActivity>>,
+    TError,
+    { destinationId: number; data: BodyType<CreateActivityBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createActivity>>,
+  TError,
+  { destinationId: number; data: BodyType<CreateActivityBody> },
+  TContext
+> => {
+  return useMutation(getCreateActivityMutationOptions(options));
+};
+
+/**
+ * @summary Get itinerary for a trip
+ */
+export const getGetItineraryUrl = (tripId: number) => {
+  return `/api/trips/${tripId}/itinerary`;
+};
+
+export const getItinerary = async (
+  tripId: number,
+  options?: RequestInit,
+): Promise<ItineraryItem[]> => {
+  return customFetch<ItineraryItem[]>(getGetItineraryUrl(tripId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetItineraryQueryKey = (tripId: number) => {
+  return [`/api/trips/${tripId}/itinerary`] as const;
+};
+
+export const getGetItineraryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getItinerary>>,
+  TError = ErrorType<unknown>,
+>(
+  tripId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getItinerary>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetItineraryQueryKey(tripId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getItinerary>>> = ({
+    signal,
+  }) => getItinerary(tripId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!tripId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getItinerary>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetItineraryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getItinerary>>
+>;
+export type GetItineraryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get itinerary for a trip
+ */
+
+export function useGetItinerary<
+  TData = Awaited<ReturnType<typeof getItinerary>>,
+  TError = ErrorType<unknown>,
+>(
+  tripId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getItinerary>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetItineraryQueryOptions(tripId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add an item to a trip itinerary
+ */
+export const getAddItineraryItemUrl = (tripId: number) => {
+  return `/api/trips/${tripId}/itinerary`;
+};
+
+export const addItineraryItem = async (
+  tripId: number,
+  createItineraryItemBody: CreateItineraryItemBody,
+  options?: RequestInit,
+): Promise<ItineraryItem> => {
+  return customFetch<ItineraryItem>(getAddItineraryItemUrl(tripId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createItineraryItemBody),
+  });
+};
+
+export const getAddItineraryItemMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addItineraryItem>>,
+    TError,
+    { tripId: number; data: BodyType<CreateItineraryItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addItineraryItem>>,
+  TError,
+  { tripId: number; data: BodyType<CreateItineraryItemBody> },
+  TContext
+> => {
+  const mutationKey = ["addItineraryItem"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addItineraryItem>>,
+    { tripId: number; data: BodyType<CreateItineraryItemBody> }
+  > = (props) => {
+    const { tripId, data } = props ?? {};
+
+    return addItineraryItem(tripId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddItineraryItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addItineraryItem>>
+>;
+export type AddItineraryItemMutationBody = BodyType<CreateItineraryItemBody>;
+export type AddItineraryItemMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add an item to a trip itinerary
+ */
+export const useAddItineraryItem = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addItineraryItem>>,
+    TError,
+    { tripId: number; data: BodyType<CreateItineraryItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addItineraryItem>>,
+  TError,
+  { tripId: number; data: BodyType<CreateItineraryItemBody> },
+  TContext
+> => {
+  return useMutation(getAddItineraryItemMutationOptions(options));
+};
+
+/**
+ * @summary Update an itinerary item
+ */
+export const getUpdateItineraryItemUrl = (id: number) => {
+  return `/api/itinerary/${id}`;
+};
+
+export const updateItineraryItem = async (
+  id: number,
+  updateItineraryItemBody: UpdateItineraryItemBody,
+  options?: RequestInit,
+): Promise<ItineraryItem> => {
+  return customFetch<ItineraryItem>(getUpdateItineraryItemUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateItineraryItemBody),
+  });
+};
+
+export const getUpdateItineraryItemMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateItineraryItem>>,
+    TError,
+    { id: number; data: BodyType<UpdateItineraryItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateItineraryItem>>,
+  TError,
+  { id: number; data: BodyType<UpdateItineraryItemBody> },
+  TContext
+> => {
+  const mutationKey = ["updateItineraryItem"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateItineraryItem>>,
+    { id: number; data: BodyType<UpdateItineraryItemBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateItineraryItem(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateItineraryItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateItineraryItem>>
+>;
+export type UpdateItineraryItemMutationBody = BodyType<UpdateItineraryItemBody>;
+export type UpdateItineraryItemMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update an itinerary item
+ */
+export const useUpdateItineraryItem = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateItineraryItem>>,
+    TError,
+    { id: number; data: BodyType<UpdateItineraryItemBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateItineraryItem>>,
+  TError,
+  { id: number; data: BodyType<UpdateItineraryItemBody> },
+  TContext
+> => {
+  return useMutation(getUpdateItineraryItemMutationOptions(options));
+};
+
+/**
+ * @summary Delete an itinerary item
+ */
+export const getDeleteItineraryItemUrl = (id: number) => {
+  return `/api/itinerary/${id}`;
+};
+
+export const deleteItineraryItem = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteItineraryItemUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteItineraryItemMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteItineraryItem>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteItineraryItem>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteItineraryItem"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteItineraryItem>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteItineraryItem(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteItineraryItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteItineraryItem>>
+>;
+
+export type DeleteItineraryItemMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete an itinerary item
+ */
+export const useDeleteItineraryItem = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteItineraryItem>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteItineraryItem>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteItineraryItemMutationOptions(options));
 };
 
 /**
@@ -852,7 +1706,6 @@ export const useDeleteTrip = <
 };
 
 /**
- * Returns currently popular destinations with momentum scores
  * @summary Get trending destinations
  */
 export const getGetTrendingDestinationsUrl = () => {
@@ -929,7 +1782,6 @@ export function useGetTrendingDestinations<
 }
 
 /**
- * Returns aggregate stats for the dashboard header
  * @summary Get explore summary stats
  */
 export const getGetExploreSummaryUrl = () => {

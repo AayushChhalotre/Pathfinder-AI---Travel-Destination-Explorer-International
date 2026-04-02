@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -16,7 +15,6 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Returns onboarding scenario cards for the vibe selector
  * @summary List all vibe scenarios
  */
 export const ListVibesResponseItem = zod.object({
@@ -44,10 +42,7 @@ export const ListVibesResponse = zod.array(ListVibesResponseItem);
 export const listDestinationsQueryMonthMax = 12;
 
 export const ListDestinationsQueryParams = zod.object({
-  vibeIds: zod.coerce
-    .string()
-    .optional()
-    .describe("Comma-separated list of vibe IDs to filter by"),
+  vibeIds: zod.coerce.string().optional(),
   budget: zod.enum(["budget", "moderate", "luxury"]).optional(),
   climate: zod
     .enum(["tropical", "desert", "temperate", "arctic", "mediterranean"])
@@ -151,7 +146,6 @@ export const GetDestinationResponse = zod.object({
 });
 
 /**
- * Core discovery engine - returns ranked destination matches based on vibe selections
  * @summary Match destinations to user vibes and preferences
  */
 export const matchDestinationsBodyMonthMax = 12;
@@ -194,7 +188,7 @@ export const MatchDestinationsResponseItem = zod.object({
     lat: zod.number().optional(),
     lng: zod.number().optional(),
   }),
-  matchScore: zod.number().describe("0-100 match score"),
+  matchScore: zod.number(),
   matchReasons: zod.array(zod.string()),
   weatherHighlight: zod.string().optional(),
   priceEstimate: zod.string().optional(),
@@ -202,6 +196,356 @@ export const MatchDestinationsResponseItem = zod.object({
 export const MatchDestinationsResponse = zod.array(
   MatchDestinationsResponseItem,
 );
+
+/**
+ * @summary List social media posts for a destination
+ */
+export const ListDestinationPostsParams = zod.object({
+  destinationId: zod.coerce.number(),
+});
+
+export const ListDestinationPostsQueryParams = zod.object({
+  platform: zod
+    .enum(["instagram", "youtube", "tiktok", "twitter", "blog", "other"])
+    .optional(),
+  activityTag: zod.coerce.string().optional(),
+});
+
+export const ListDestinationPostsResponseItem = zod.object({
+  id: zod.number(),
+  destinationId: zod.number(),
+  platform: zod.enum([
+    "instagram",
+    "youtube",
+    "tiktok",
+    "twitter",
+    "blog",
+    "other",
+  ]),
+  url: zod.string(),
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  creatorName: zod.string(),
+  creatorHandle: zod.string().optional(),
+  thumbnailUrl: zod.string().optional(),
+  placeName: zod.string().optional(),
+  activityTags: zod.array(zod.string()),
+  postedAt: zod.coerce.date().optional(),
+  createdAt: zod.coerce.date(),
+  likeCount: zod.number().optional(),
+  viewCount: zod.number().optional(),
+});
+export const ListDestinationPostsResponse = zod.array(
+  ListDestinationPostsResponseItem,
+);
+
+/**
+ * @summary Share a social media post for a destination
+ */
+export const CreateDestinationPostParams = zod.object({
+  destinationId: zod.coerce.number(),
+});
+
+export const CreateDestinationPostBody = zod.object({
+  platform: zod.enum([
+    "instagram",
+    "youtube",
+    "tiktok",
+    "twitter",
+    "blog",
+    "other",
+  ]),
+  url: zod.string(),
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  creatorName: zod.string(),
+  creatorHandle: zod.string().optional(),
+  thumbnailUrl: zod.string().optional(),
+  placeName: zod.string().optional(),
+  activityTags: zod.array(zod.string()),
+  postedAt: zod.coerce.date().optional(),
+  likeCount: zod.number().optional(),
+  viewCount: zod.number().optional(),
+});
+
+/**
+ * @summary Delete a social post
+ */
+export const DeletePostParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List activities and places for a destination
+ */
+export const ListDestinationActivitiesParams = zod.object({
+  destinationId: zod.coerce.number(),
+});
+
+export const ListDestinationActivitiesQueryParams = zod.object({
+  category: zod
+    .enum([
+      "attraction",
+      "restaurant",
+      "experience",
+      "accommodation",
+      "transport",
+      "shopping",
+      "nightlife",
+    ])
+    .optional(),
+});
+
+export const ListDestinationActivitiesResponseItem = zod.object({
+  id: zod.number(),
+  destinationId: zod.number(),
+  name: zod.string(),
+  description: zod.string(),
+  category: zod.enum([
+    "attraction",
+    "restaurant",
+    "experience",
+    "accommodation",
+    "transport",
+    "shopping",
+    "nightlife",
+  ]),
+  imageUrl: zod.string().optional(),
+  address: zod.string().optional(),
+  placeName: zod.string().optional(),
+  openingHours: zod
+    .object({
+      monday: zod.string().optional(),
+      tuesday: zod.string().optional(),
+      wednesday: zod.string().optional(),
+      thursday: zod.string().optional(),
+      friday: zod.string().optional(),
+      saturday: zod.string().optional(),
+      sunday: zod.string().optional(),
+      notes: zod.string().optional(),
+    })
+    .optional(),
+  priceRange: zod
+    .enum(["free", "budget", "moderate", "expensive", "luxury"])
+    .optional(),
+  durationMinutes: zod.number().optional(),
+  tips: zod.string().optional(),
+  bookingRequired: zod.boolean().optional(),
+  bookingUrl: zod.string().optional(),
+  tags: zod.array(zod.string()),
+  lat: zod.number().optional(),
+  lng: zod.number().optional(),
+});
+export const ListDestinationActivitiesResponse = zod.array(
+  ListDestinationActivitiesResponseItem,
+);
+
+/**
+ * @summary Create an activity for a destination
+ */
+export const CreateActivityParams = zod.object({
+  destinationId: zod.coerce.number(),
+});
+
+export const CreateActivityBody = zod.object({
+  name: zod.string(),
+  description: zod.string(),
+  category: zod.enum([
+    "attraction",
+    "restaurant",
+    "experience",
+    "accommodation",
+    "transport",
+    "shopping",
+    "nightlife",
+  ]),
+  imageUrl: zod.string().optional(),
+  address: zod.string().optional(),
+  placeName: zod.string().optional(),
+  openingHours: zod
+    .object({
+      monday: zod.string().optional(),
+      tuesday: zod.string().optional(),
+      wednesday: zod.string().optional(),
+      thursday: zod.string().optional(),
+      friday: zod.string().optional(),
+      saturday: zod.string().optional(),
+      sunday: zod.string().optional(),
+      notes: zod.string().optional(),
+    })
+    .optional(),
+  priceRange: zod
+    .enum(["free", "budget", "moderate", "expensive", "luxury"])
+    .optional(),
+  durationMinutes: zod.number().optional(),
+  tips: zod.string().optional(),
+  bookingRequired: zod.boolean().optional(),
+  bookingUrl: zod.string().optional(),
+  tags: zod.array(zod.string()),
+  lat: zod.number().optional(),
+  lng: zod.number().optional(),
+});
+
+/**
+ * @summary Get itinerary for a trip
+ */
+export const GetItineraryParams = zod.object({
+  tripId: zod.coerce.number(),
+});
+
+export const GetItineraryResponseItem = zod.object({
+  id: zod.number(),
+  tripId: zod.number(),
+  dayNumber: zod.number(),
+  orderIndex: zod.number(),
+  title: zod.string(),
+  notes: zod.string().optional(),
+  startTime: zod.string().optional(),
+  endTime: zod.string().optional(),
+  activityId: zod.number().optional(),
+  activity: zod
+    .object({
+      id: zod.number(),
+      destinationId: zod.number(),
+      name: zod.string(),
+      description: zod.string(),
+      category: zod.enum([
+        "attraction",
+        "restaurant",
+        "experience",
+        "accommodation",
+        "transport",
+        "shopping",
+        "nightlife",
+      ]),
+      imageUrl: zod.string().optional(),
+      address: zod.string().optional(),
+      placeName: zod.string().optional(),
+      openingHours: zod
+        .object({
+          monday: zod.string().optional(),
+          tuesday: zod.string().optional(),
+          wednesday: zod.string().optional(),
+          thursday: zod.string().optional(),
+          friday: zod.string().optional(),
+          saturday: zod.string().optional(),
+          sunday: zod.string().optional(),
+          notes: zod.string().optional(),
+        })
+        .optional(),
+      priceRange: zod
+        .enum(["free", "budget", "moderate", "expensive", "luxury"])
+        .optional(),
+      durationMinutes: zod.number().optional(),
+      tips: zod.string().optional(),
+      bookingRequired: zod.boolean().optional(),
+      bookingUrl: zod.string().optional(),
+      tags: zod.array(zod.string()),
+      lat: zod.number().optional(),
+      lng: zod.number().optional(),
+    })
+    .optional(),
+  postIds: zod.array(zod.number()).optional(),
+});
+export const GetItineraryResponse = zod.array(GetItineraryResponseItem);
+
+/**
+ * @summary Add an item to a trip itinerary
+ */
+export const AddItineraryItemParams = zod.object({
+  tripId: zod.coerce.number(),
+});
+
+export const AddItineraryItemBody = zod.object({
+  dayNumber: zod.number(),
+  orderIndex: zod.number(),
+  title: zod.string(),
+  notes: zod.string().optional(),
+  startTime: zod.string().optional(),
+  endTime: zod.string().optional(),
+  activityId: zod.number().optional(),
+  postIds: zod.array(zod.number()).optional(),
+});
+
+/**
+ * @summary Update an itinerary item
+ */
+export const UpdateItineraryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateItineraryItemBody = zod.object({
+  dayNumber: zod.number().optional(),
+  orderIndex: zod.number().optional(),
+  title: zod.string().optional(),
+  notes: zod.string().optional(),
+  startTime: zod.string().optional(),
+  endTime: zod.string().optional(),
+  activityId: zod.number().optional(),
+  postIds: zod.array(zod.number()).optional(),
+});
+
+export const UpdateItineraryItemResponse = zod.object({
+  id: zod.number(),
+  tripId: zod.number(),
+  dayNumber: zod.number(),
+  orderIndex: zod.number(),
+  title: zod.string(),
+  notes: zod.string().optional(),
+  startTime: zod.string().optional(),
+  endTime: zod.string().optional(),
+  activityId: zod.number().optional(),
+  activity: zod
+    .object({
+      id: zod.number(),
+      destinationId: zod.number(),
+      name: zod.string(),
+      description: zod.string(),
+      category: zod.enum([
+        "attraction",
+        "restaurant",
+        "experience",
+        "accommodation",
+        "transport",
+        "shopping",
+        "nightlife",
+      ]),
+      imageUrl: zod.string().optional(),
+      address: zod.string().optional(),
+      placeName: zod.string().optional(),
+      openingHours: zod
+        .object({
+          monday: zod.string().optional(),
+          tuesday: zod.string().optional(),
+          wednesday: zod.string().optional(),
+          thursday: zod.string().optional(),
+          friday: zod.string().optional(),
+          saturday: zod.string().optional(),
+          sunday: zod.string().optional(),
+          notes: zod.string().optional(),
+        })
+        .optional(),
+      priceRange: zod
+        .enum(["free", "budget", "moderate", "expensive", "luxury"])
+        .optional(),
+      durationMinutes: zod.number().optional(),
+      tips: zod.string().optional(),
+      bookingRequired: zod.boolean().optional(),
+      bookingUrl: zod.string().optional(),
+      tags: zod.array(zod.string()),
+      lat: zod.number().optional(),
+      lng: zod.number().optional(),
+    })
+    .optional(),
+  postIds: zod.array(zod.number()).optional(),
+});
+
+/**
+ * @summary Delete an itinerary item
+ */
+export const DeleteItineraryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
 
 /**
  * @summary List saved trips
@@ -309,7 +653,6 @@ export const DeleteTripParams = zod.object({
 });
 
 /**
- * Returns currently popular destinations with momentum scores
  * @summary Get trending destinations
  */
 export const GetTrendingDestinationsResponseItem = zod.object({
@@ -348,7 +691,6 @@ export const GetTrendingDestinationsResponse = zod.array(
 );
 
 /**
- * Returns aggregate stats for the dashboard header
  * @summary Get explore summary stats
  */
 export const GetExploreSummaryResponse = zod.object({

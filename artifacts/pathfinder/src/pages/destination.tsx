@@ -7,6 +7,8 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { useStore } from "@/lib/store";
+import { ActivitiesPanel } from "@/components/activities-panel";
+import { SocialFeed } from "@/components/social-feed";
 
 export default function Destination() {
   const [, params] = useRoute("/destinations/:id");
@@ -91,6 +93,8 @@ export default function Destination() {
             </p>
           </section>
 
+          <ActivitiesPanel destinationId={destination.id} />
+
           <section>
             <h3 className="text-sm uppercase tracking-widest text-primary mb-8 font-semibold">Highlights</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -102,6 +106,8 @@ export default function Destination() {
               ))}
             </div>
           </section>
+
+          <SocialFeed destinationId={destination.id} />
         </div>
 
         <div className="md:col-span-4 space-y-8">

@@ -10,6 +10,7 @@ import Home from "@/pages/home";
 import Discover from "@/pages/discover";
 import Destination from "@/pages/destination";
 import Trips from "@/pages/trips";
+import TripPlan from "@/pages/trip-plan";
 import Explore from "@/pages/explore";
 
 const queryClient = new QueryClient({
@@ -28,6 +29,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/discover" component={Discover} />
         <Route path="/destinations/:id" component={Destination} />
+        <Route path="/trips/:id" component={TripPlan} />
         <Route path="/trips" component={Trips} />
         <Route path="/explore" component={Explore} />
         <Route component={NotFound} />

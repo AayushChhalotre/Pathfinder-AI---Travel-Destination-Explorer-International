@@ -157,11 +157,200 @@ export interface MatchRequest {
 
 export interface DestinationMatch {
   destination: Destination;
-  /** 0-100 match score */
   matchScore: number;
   matchReasons: string[];
   weatherHighlight?: string;
   priceEstimate?: string;
+}
+
+export type SocialPostPlatform =
+  (typeof SocialPostPlatform)[keyof typeof SocialPostPlatform];
+
+export const SocialPostPlatform = {
+  instagram: "instagram",
+  youtube: "youtube",
+  tiktok: "tiktok",
+  twitter: "twitter",
+  blog: "blog",
+  other: "other",
+} as const;
+
+export interface SocialPost {
+  id: number;
+  destinationId: number;
+  platform: SocialPostPlatform;
+  url: string;
+  title?: string;
+  description?: string;
+  creatorName: string;
+  creatorHandle?: string;
+  thumbnailUrl?: string;
+  placeName?: string;
+  activityTags: string[];
+  postedAt?: string;
+  createdAt: string;
+  likeCount?: number;
+  viewCount?: number;
+}
+
+export type CreateSocialPostBodyPlatform =
+  (typeof CreateSocialPostBodyPlatform)[keyof typeof CreateSocialPostBodyPlatform];
+
+export const CreateSocialPostBodyPlatform = {
+  instagram: "instagram",
+  youtube: "youtube",
+  tiktok: "tiktok",
+  twitter: "twitter",
+  blog: "blog",
+  other: "other",
+} as const;
+
+export interface CreateSocialPostBody {
+  platform: CreateSocialPostBodyPlatform;
+  url: string;
+  title?: string;
+  description?: string;
+  creatorName: string;
+  creatorHandle?: string;
+  thumbnailUrl?: string;
+  placeName?: string;
+  activityTags: string[];
+  postedAt?: string;
+  likeCount?: number;
+  viewCount?: number;
+}
+
+export interface OpeningHours {
+  monday?: string;
+  tuesday?: string;
+  wednesday?: string;
+  thursday?: string;
+  friday?: string;
+  saturday?: string;
+  sunday?: string;
+  notes?: string;
+}
+
+export type ActivityCategory =
+  (typeof ActivityCategory)[keyof typeof ActivityCategory];
+
+export const ActivityCategory = {
+  attraction: "attraction",
+  restaurant: "restaurant",
+  experience: "experience",
+  accommodation: "accommodation",
+  transport: "transport",
+  shopping: "shopping",
+  nightlife: "nightlife",
+} as const;
+
+export type ActivityPriceRange =
+  (typeof ActivityPriceRange)[keyof typeof ActivityPriceRange];
+
+export const ActivityPriceRange = {
+  free: "free",
+  budget: "budget",
+  moderate: "moderate",
+  expensive: "expensive",
+  luxury: "luxury",
+} as const;
+
+export interface Activity {
+  id: number;
+  destinationId: number;
+  name: string;
+  description: string;
+  category: ActivityCategory;
+  imageUrl?: string;
+  address?: string;
+  placeName?: string;
+  openingHours?: OpeningHours;
+  priceRange?: ActivityPriceRange;
+  durationMinutes?: number;
+  tips?: string;
+  bookingRequired?: boolean;
+  bookingUrl?: string;
+  tags: string[];
+  lat?: number;
+  lng?: number;
+}
+
+export type CreateActivityBodyCategory =
+  (typeof CreateActivityBodyCategory)[keyof typeof CreateActivityBodyCategory];
+
+export const CreateActivityBodyCategory = {
+  attraction: "attraction",
+  restaurant: "restaurant",
+  experience: "experience",
+  accommodation: "accommodation",
+  transport: "transport",
+  shopping: "shopping",
+  nightlife: "nightlife",
+} as const;
+
+export type CreateActivityBodyPriceRange =
+  (typeof CreateActivityBodyPriceRange)[keyof typeof CreateActivityBodyPriceRange];
+
+export const CreateActivityBodyPriceRange = {
+  free: "free",
+  budget: "budget",
+  moderate: "moderate",
+  expensive: "expensive",
+  luxury: "luxury",
+} as const;
+
+export interface CreateActivityBody {
+  name: string;
+  description: string;
+  category: CreateActivityBodyCategory;
+  imageUrl?: string;
+  address?: string;
+  placeName?: string;
+  openingHours?: OpeningHours;
+  priceRange?: CreateActivityBodyPriceRange;
+  durationMinutes?: number;
+  tips?: string;
+  bookingRequired?: boolean;
+  bookingUrl?: string;
+  tags: string[];
+  lat?: number;
+  lng?: number;
+}
+
+export interface ItineraryItem {
+  id: number;
+  tripId: number;
+  dayNumber: number;
+  orderIndex: number;
+  title: string;
+  notes?: string;
+  startTime?: string;
+  endTime?: string;
+  activityId?: number;
+  activity?: Activity;
+  postIds?: number[];
+}
+
+export interface CreateItineraryItemBody {
+  dayNumber: number;
+  orderIndex: number;
+  title: string;
+  notes?: string;
+  startTime?: string;
+  endTime?: string;
+  activityId?: number;
+  postIds?: number[];
+}
+
+export interface UpdateItineraryItemBody {
+  dayNumber?: number;
+  orderIndex?: number;
+  title?: string;
+  notes?: string;
+  startTime?: string;
+  endTime?: string;
+  activityId?: number;
+  postIds?: number[];
 }
 
 export type TripStatus = (typeof TripStatus)[keyof typeof TripStatus];
@@ -227,9 +416,6 @@ export interface ExploreSummary {
 }
 
 export type ListDestinationsParams = {
-  /**
-   * Comma-separated list of vibe IDs to filter by
-   */
   vibeIds?: string;
   budget?: ListDestinationsBudget;
   climate?: ListDestinationsClimate;
@@ -258,6 +444,40 @@ export const ListDestinationsClimate = {
   temperate: "temperate",
   arctic: "arctic",
   mediterranean: "mediterranean",
+} as const;
+
+export type ListDestinationPostsParams = {
+  platform?: ListDestinationPostsPlatform;
+  activityTag?: string;
+};
+
+export type ListDestinationPostsPlatform =
+  (typeof ListDestinationPostsPlatform)[keyof typeof ListDestinationPostsPlatform];
+
+export const ListDestinationPostsPlatform = {
+  instagram: "instagram",
+  youtube: "youtube",
+  tiktok: "tiktok",
+  twitter: "twitter",
+  blog: "blog",
+  other: "other",
+} as const;
+
+export type ListDestinationActivitiesParams = {
+  category?: ListDestinationActivitiesCategory;
+};
+
+export type ListDestinationActivitiesCategory =
+  (typeof ListDestinationActivitiesCategory)[keyof typeof ListDestinationActivitiesCategory];
+
+export const ListDestinationActivitiesCategory = {
+  attraction: "attraction",
+  restaurant: "restaurant",
+  experience: "experience",
+  accommodation: "accommodation",
+  transport: "transport",
+  shopping: "shopping",
+  nightlife: "nightlife",
 } as const;
 
 export type GetSeasonalPicksParams = {

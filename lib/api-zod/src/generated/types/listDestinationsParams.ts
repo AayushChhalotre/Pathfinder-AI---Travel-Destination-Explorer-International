@@ -9,9 +9,6 @@ import type { ListDestinationsBudget } from "./listDestinationsBudget";
 import type { ListDestinationsClimate } from "./listDestinationsClimate";
 
 export type ListDestinationsParams = {
-  /**
-   * Comma-separated list of vibe IDs to filter by
-   */
   vibeIds?: string;
   budget?: ListDestinationsBudget;
   climate?: ListDestinationsClimate;

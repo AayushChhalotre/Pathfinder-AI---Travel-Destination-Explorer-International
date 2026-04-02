@@ -17,13 +17,18 @@ tags:
     description: Saved trips and itineraries
   - name: explore
     description: Explore and discovery endpoints
+  - name: posts
+    description: Social media posts from travelers and influencers
+  - name: activities
+    description: Activities and places with hours/availability
+  - name: itinerary
+    description: Day-by-day itinerary planning
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -37,7 +42,6 @@ paths:
       operationId: listVibes
       tags: [vibes]
       summary: List all vibe scenarios
-      description: Returns onboarding scenario cards for the vibe selector
       responses:
         "200":
           description: List of vibe scenarios
@@ -58,7 +62,6 @@ paths:
           in: query
           schema:
             type: string
-          description: Comma-separated list of vibe IDs to filter by
         - name: budget
           in: query
           schema:
@@ -128,7 +131,6 @@ paths:
       operationId: matchDestinations
       tags: [destinations]
       summary: Match destinations to user vibes and preferences
-      description: Core discovery engine - returns ranked destination matches based on vibe selections
       requestBody:
         required: true
         content:
@@ -144,6 +146,205 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/DestinationMatch"
+
+  /destinations/{destinationId}/posts:
+    get:
+      operationId: listDestinationPosts
+      tags: [posts]
+      summary: List social media posts for a destination
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [instagram, youtube, tiktok, twitter, blog, other]
+        - name: activityTag
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of social posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SocialPost"
+    post:
+      operationId: createDestinationPost
+      tags: [posts]
+      summary: Share a social media post for a destination
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSocialPostBody"
+      responses:
+        "201":
+          description: Created social post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+
+  /posts/{id}:
+    delete:
+      operationId: deletePost
+      tags: [posts]
+      summary: Delete a social post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /destinations/{destinationId}/activities:
+    get:
+      operationId: listDestinationActivities
+      tags: [activities]
+      summary: List activities and places for a destination
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [attraction, restaurant, experience, accommodation, transport, shopping, nightlife]
+      responses:
+        "200":
+          description: List of activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+    post:
+      operationId: createActivity
+      tags: [activities]
+      summary: Create an activity for a destination
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityBody"
+      responses:
+        "201":
+          description: Created activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+
+  /trips/{tripId}/itinerary:
+    get:
+      operationId: getItinerary
+      tags: [itinerary]
+      summary: Get itinerary for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Itinerary items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ItineraryItem"
+    post:
+      operationId: addItineraryItem
+      tags: [itinerary]
+      summary: Add an item to a trip itinerary
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItineraryItemBody"
+      responses:
+        "201":
+          description: Created itinerary item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItineraryItem"
+
+  /itinerary/{id}:
+    put:
+      operationId: updateItineraryItem
+      tags: [itinerary]
+      summary: Update an itinerary item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItineraryItemBody"
+      responses:
+        "200":
+          description: Updated itinerary item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItineraryItem"
+    delete:
+      operationId: deleteItineraryItem
+      tags: [itinerary]
+      summary: Delete an itinerary item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
 
   /trips:
     get:
@@ -214,7 +415,6 @@ paths:
       operationId: getTrendingDestinations
       tags: [explore]
       summary: Get trending destinations
-      description: Returns currently popular destinations with momentum scores
       responses:
         "200":
           description: Trending destinations
@@ -230,7 +430,6 @@ paths:
       operationId: getExploreSummary
       tags: [explore]
       summary: Get explore summary stats
-      description: Returns aggregate stats for the dashboard header
       responses:
         "200":
           description: Summary stats
@@ -268,8 +467,7 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     Vibe:
       type: object
@@ -293,14 +491,7 @@ components:
           type: array
           items:
             type: string
-      required:
-        - id
-        - slug
-        - label
-        - description
-        - emoji
-        - category
-        - tags
+      required: [id, slug, label, description, emoji, category, tags]
 
     Destination:
       type: object
@@ -351,19 +542,7 @@ components:
           type: number
         lng:
           type: number
-      required:
-        - id
-        - name
-        - country
-        - region
-        - tagline
-        - description
-        - climate
-        - budget
-        - bestMonths
-        - vibeIds
-        - tags
-        - highlights
+      required: [id, name, country, region, tagline, description, climate, budget, bestMonths, vibeIds, tags, highlights]
 
     CreateDestinationBody:
       type: object
@@ -412,18 +591,7 @@ components:
           type: number
         lng:
           type: number
-      required:
-        - name
-        - country
-        - region
-        - tagline
-        - description
-        - climate
-        - budget
-        - bestMonths
-        - vibeIds
-        - tags
-        - highlights
+      required: [name, country, region, tagline, description, climate, budget, bestMonths, vibeIds, tags, highlights]
 
     MatchRequest:
       type: object
@@ -447,8 +615,7 @@ components:
         groupSize:
           type: string
           enum: [solo, couple, group, family]
-      required:
-        - vibeIds
+      required: [vibeIds]
 
     DestinationMatch:
       type: object
@@ -457,7 +624,6 @@ components:
           $ref: "#/components/schemas/Destination"
         matchScore:
           type: number
-          description: 0-100 match score
         matchReasons:
           type: array
           items:
@@ -466,10 +632,256 @@ components:
           type: string
         priceEstimate:
           type: string
-      required:
-        - destination
-        - matchScore
-        - matchReasons
+      required: [destination, matchScore, matchReasons]
+
+    SocialPost:
+      type: object
+      properties:
+        id:
+          type: integer
+        destinationId:
+          type: integer
+        platform:
+          type: string
+          enum: [instagram, youtube, tiktok, twitter, blog, other]
+        url:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        creatorName:
+          type: string
+        creatorHandle:
+          type: string
+        thumbnailUrl:
+          type: string
+        placeName:
+          type: string
+        activityTags:
+          type: array
+          items:
+            type: string
+        postedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        likeCount:
+          type: integer
+        viewCount:
+          type: integer
+      required: [id, destinationId, platform, url, creatorName, activityTags, createdAt]
+
+    CreateSocialPostBody:
+      type: object
+      properties:
+        platform:
+          type: string
+          enum: [instagram, youtube, tiktok, twitter, blog, other]
+        url:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        creatorName:
+          type: string
+        creatorHandle:
+          type: string
+        thumbnailUrl:
+          type: string
+        placeName:
+          type: string
+        activityTags:
+          type: array
+          items:
+            type: string
+        postedAt:
+          type: string
+          format: date-time
+        likeCount:
+          type: integer
+        viewCount:
+          type: integer
+      required: [platform, url, creatorName, activityTags]
+
+    OpeningHours:
+      type: object
+      properties:
+        monday:
+          type: string
+        tuesday:
+          type: string
+        wednesday:
+          type: string
+        thursday:
+          type: string
+        friday:
+          type: string
+        saturday:
+          type: string
+        sunday:
+          type: string
+        notes:
+          type: string
+
+    Activity:
+      type: object
+      properties:
+        id:
+          type: integer
+        destinationId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [attraction, restaurant, experience, accommodation, transport, shopping, nightlife]
+        imageUrl:
+          type: string
+        address:
+          type: string
+        placeName:
+          type: string
+        openingHours:
+          $ref: "#/components/schemas/OpeningHours"
+        priceRange:
+          type: string
+          enum: [free, budget, moderate, expensive, luxury]
+        durationMinutes:
+          type: integer
+        tips:
+          type: string
+        bookingRequired:
+          type: boolean
+        bookingUrl:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        lat:
+          type: number
+        lng:
+          type: number
+      required: [id, destinationId, name, description, category, tags]
+
+    CreateActivityBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [attraction, restaurant, experience, accommodation, transport, shopping, nightlife]
+        imageUrl:
+          type: string
+        address:
+          type: string
+        placeName:
+          type: string
+        openingHours:
+          $ref: "#/components/schemas/OpeningHours"
+        priceRange:
+          type: string
+          enum: [free, budget, moderate, expensive, luxury]
+        durationMinutes:
+          type: integer
+        tips:
+          type: string
+        bookingRequired:
+          type: boolean
+        bookingUrl:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        lat:
+          type: number
+        lng:
+          type: number
+      required: [name, description, category, tags]
+
+    ItineraryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        dayNumber:
+          type: integer
+        orderIndex:
+          type: integer
+        title:
+          type: string
+        notes:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        activityId:
+          type: integer
+        activity:
+          $ref: "#/components/schemas/Activity"
+        postIds:
+          type: array
+          items:
+            type: integer
+      required: [id, tripId, dayNumber, orderIndex, title]
+
+    CreateItineraryItemBody:
+      type: object
+      properties:
+        dayNumber:
+          type: integer
+        orderIndex:
+          type: integer
+        title:
+          type: string
+        notes:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        activityId:
+          type: integer
+        postIds:
+          type: array
+          items:
+            type: integer
+      required: [dayNumber, orderIndex, title]
+
+    UpdateItineraryItemBody:
+      type: object
+      properties:
+        dayNumber:
+          type: integer
+        orderIndex:
+          type: integer
+        title:
+          type: string
+        notes:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        activityId:
+          type: integer
+        postIds:
+          type: array
+          items:
+            type: integer
 
     Trip:
       type: object
@@ -494,13 +906,7 @@ components:
           type: array
           items:
             type: integer
-      required:
-        - id
-        - destinationId
-        - name
-        - savedAt
-        - status
-        - vibeIds
+      required: [id, destinationId, name, savedAt, status, vibeIds]
 
     CreateTripBody:
       type: object
@@ -518,11 +924,7 @@ components:
           type: array
           items:
             type: integer
-      required:
-        - destinationId
-        - name
-        - status
-        - vibeIds
+      required: [destinationId, name, status, vibeIds]
 
     TrendingDestination:
       type: object
@@ -536,11 +938,7 @@ components:
           enum: [rising, hot, steady]
         savedCount:
           type: integer
-      required:
-        - destination
-        - trendScore
-        - momentum
-        - savedCount
+      required: [destination, trendScore, momentum, savedCount]
 
     ExploreSummary:
       type: object
@@ -555,9 +953,4 @@ components:
           type: string
         mostSavedDestination:
           type: string
-      required:
-        - totalDestinations
-        - totalTrips
-        - wishlistCount
-        - topVibeCategory
-        - mostSavedDestination
+      required: [totalDestinations, totalTrips, wishlistCount, topVibeCategory, mostSavedDestination]

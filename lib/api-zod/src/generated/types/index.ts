@@ -6,9 +6,18 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./activity";
+export * from "./activityCategory";
+export * from "./activityPriceRange";
+export * from "./createActivityBody";
+export * from "./createActivityBodyCategory";
+export * from "./createActivityBodyPriceRange";
 export * from "./createDestinationBody";
 export * from "./createDestinationBodyBudget";
 export * from "./createDestinationBodyClimate";
+export * from "./createItineraryItemBody";
+export * from "./createSocialPostBody";
+export * from "./createSocialPostBodyPlatform";
 export * from "./createTripBody";
 export * from "./createTripBodyStatus";
 export * from "./destination";
@@ -18,6 +27,11 @@ export * from "./destinationMatch";
 export * from "./exploreSummary";
 export * from "./getSeasonalPicksParams";
 export * from "./healthStatus";
+export * from "./itineraryItem";
+export * from "./listDestinationActivitiesCategory";
+export * from "./listDestinationActivitiesParams";
+export * from "./listDestinationPostsParams";
+export * from "./listDestinationPostsPlatform";
 export * from "./listDestinationsBudget";
 export * from "./listDestinationsClimate";
 export * from "./listDestinationsParams";
@@ -25,9 +39,13 @@ export * from "./matchRequest";
 export * from "./matchRequestBudget";
 export * from "./matchRequestClimate";
 export * from "./matchRequestGroupSize";
+export * from "./openingHours";
+export * from "./socialPost";
+export * from "./socialPostPlatform";
 export * from "./trendingDestination";
 export * from "./trendingDestinationMomentum";
 export * from "./trip";
 export * from "./tripStatus";
+export * from "./updateItineraryItemBody";
 export * from "./vibe";
 export * from "./vibeCategory";
