@@ -1,15 +1,22 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Pathfinder AI - Hyper-personalized travel exploration engine
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: destinations
+    description: Destination discovery and management
+  - name: vibes
+    description: Vibe and scenario management
+  - name: trips
+    description: Saved trips and itineraries
+  - name: explore
+    description: Explore and discovery endpoints
 paths:
   /healthz:
     get:
@@ -24,6 +31,236 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /vibes:
+    get:
+      operationId: listVibes
+      tags: [vibes]
+      summary: List all vibe scenarios
+      description: Returns onboarding scenario cards for the vibe selector
+      responses:
+        "200":
+          description: List of vibe scenarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vibe"
+
+  /destinations:
+    get:
+      operationId: listDestinations
+      tags: [destinations]
+      summary: List all destinations
+      parameters:
+        - name: vibeIds
+          in: query
+          schema:
+            type: string
+          description: Comma-separated list of vibe IDs to filter by
+        - name: budget
+          in: query
+          schema:
+            type: string
+            enum: [budget, moderate, luxury]
+        - name: climate
+          in: query
+          schema:
+            type: string
+            enum: [tropical, desert, temperate, arctic, mediterranean]
+        - name: month
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+      responses:
+        "200":
+          description: List of destinations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Destination"
+    post:
+      operationId: createDestination
+      tags: [destinations]
+      summary: Create a destination
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDestinationBody"
+      responses:
+        "201":
+          description: Created destination
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+
+  /destinations/{id}:
+    get:
+      operationId: getDestination
+      tags: [destinations]
+      summary: Get a destination by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Destination details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+        "404":
+          description: Not found
+
+  /destinations/match:
+    post:
+      operationId: matchDestinations
+      tags: [destinations]
+      summary: Match destinations to user vibes and preferences
+      description: Core discovery engine - returns ranked destination matches based on vibe selections
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatchRequest"
+      responses:
+        "200":
+          description: Ranked destination matches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DestinationMatch"
+
+  /trips:
+    get:
+      operationId: listTrips
+      tags: [trips]
+      summary: List saved trips
+      responses:
+        "200":
+          description: List of saved trips
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trip"
+    post:
+      operationId: createTrip
+      tags: [trips]
+      summary: Save a trip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTripBody"
+      responses:
+        "201":
+          description: Created trip
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trip"
+
+  /trips/{id}:
+    get:
+      operationId: getTrip
+      tags: [trips]
+      summary: Get a trip by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Trip details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trip"
+    delete:
+      operationId: deleteTrip
+      tags: [trips]
+      summary: Delete a trip
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /explore/trending:
+    get:
+      operationId: getTrendingDestinations
+      tags: [explore]
+      summary: Get trending destinations
+      description: Returns currently popular destinations with momentum scores
+      responses:
+        "200":
+          description: Trending destinations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendingDestination"
+
+  /explore/summary:
+    get:
+      operationId: getExploreSummary
+      tags: [explore]
+      summary: Get explore summary stats
+      description: Returns aggregate stats for the dashboard header
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExploreSummary"
+
+  /explore/seasonal:
+    get:
+      operationId: getSeasonalPicks
+      tags: [explore]
+      summary: Get seasonal destination picks
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+      responses:
+        "200":
+          description: Seasonal picks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Destination"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +271,293 @@ components:
       required:
         - status
 
+    Vibe:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        emoji:
+          type: string
+        imageUrl:
+          type: string
+        category:
+          type: string
+          enum: [adventure, relaxation, culture, romance, social, wellness]
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - slug
+        - label
+        - description
+        - emoji
+        - category
+        - tags
+
+    Destination:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        tagline:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        climate:
+          type: string
+          enum: [tropical, desert, temperate, arctic, mediterranean]
+        budget:
+          type: string
+          enum: [budget, moderate, luxury]
+        bestMonths:
+          type: array
+          items:
+            type: integer
+        vibeIds:
+          type: array
+          items:
+            type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        avgCostPerDay:
+          type: number
+        flightHours:
+          type: number
+        safetyScore:
+          type: number
+        highlights:
+          type: array
+          items:
+            type: string
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - id
+        - name
+        - country
+        - region
+        - tagline
+        - description
+        - climate
+        - budget
+        - bestMonths
+        - vibeIds
+        - tags
+        - highlights
+
+    CreateDestinationBody:
+      type: object
+      properties:
+        name:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        tagline:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        climate:
+          type: string
+          enum: [tropical, desert, temperate, arctic, mediterranean]
+        budget:
+          type: string
+          enum: [budget, moderate, luxury]
+        bestMonths:
+          type: array
+          items:
+            type: integer
+        vibeIds:
+          type: array
+          items:
+            type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        avgCostPerDay:
+          type: number
+        flightHours:
+          type: number
+        safetyScore:
+          type: number
+        highlights:
+          type: array
+          items:
+            type: string
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - name
+        - country
+        - region
+        - tagline
+        - description
+        - climate
+        - budget
+        - bestMonths
+        - vibeIds
+        - tags
+        - highlights
+
+    MatchRequest:
+      type: object
+      properties:
+        vibeIds:
+          type: array
+          items:
+            type: integer
+        budget:
+          type: string
+          enum: [budget, moderate, luxury]
+        climate:
+          type: string
+          enum: [tropical, desert, temperate, arctic, mediterranean]
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        maxFlightHours:
+          type: number
+        groupSize:
+          type: string
+          enum: [solo, couple, group, family]
+      required:
+        - vibeIds
+
+    DestinationMatch:
+      type: object
+      properties:
+        destination:
+          $ref: "#/components/schemas/Destination"
+        matchScore:
+          type: number
+          description: 0-100 match score
+        matchReasons:
+          type: array
+          items:
+            type: string
+        weatherHighlight:
+          type: string
+        priceEstimate:
+          type: string
+      required:
+        - destination
+        - matchScore
+        - matchReasons
+
+    Trip:
+      type: object
+      properties:
+        id:
+          type: integer
+        destinationId:
+          type: integer
+        destination:
+          $ref: "#/components/schemas/Destination"
+        name:
+          type: string
+        notes:
+          type: string
+        savedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [wishlist, planning, booked, completed]
+        vibeIds:
+          type: array
+          items:
+            type: integer
+      required:
+        - id
+        - destinationId
+        - name
+        - savedAt
+        - status
+        - vibeIds
+
+    CreateTripBody:
+      type: object
+      properties:
+        destinationId:
+          type: integer
+        name:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [wishlist, planning, booked, completed]
+        vibeIds:
+          type: array
+          items:
+            type: integer
+      required:
+        - destinationId
+        - name
+        - status
+        - vibeIds
+
+    TrendingDestination:
+      type: object
+      properties:
+        destination:
+          $ref: "#/components/schemas/Destination"
+        trendScore:
+          type: number
+        momentum:
+          type: string
+          enum: [rising, hot, steady]
+        savedCount:
+          type: integer
+      required:
+        - destination
+        - trendScore
+        - momentum
+        - savedCount
+
+    ExploreSummary:
+      type: object
+      properties:
+        totalDestinations:
+          type: integer
+        totalTrips:
+          type: integer
+        wishlistCount:
+          type: integer
+        topVibeCategory:
+          type: string
+        mostSavedDestination:
+          type: string
+      required:
+        - totalDestinations
+        - totalTrips
+        - wishlistCount
+        - topVibeCategory
+        - mostSavedDestination
